@@ -157,11 +157,66 @@ tfoot td{padding:9px 12px;font-weight:600;background:var(--bg3);border-top:1px s
   .main{margin-left:58px;}
   .metrics{grid-template-columns:repeat(2,1fr);}
 }
+
+/* ── 로그인 ── */
+.login-wrap{position:fixed;inset:0;background:linear-gradient(135deg,#0f2a45 0%,#1a3a5c 60%,#2c5282 100%);display:flex;align-items:center;justify-content:center;z-index:9000;}
+.login-box{background:#fff;border-radius:20px;padding:44px 40px;width:380px;max-width:95vw;box-shadow:0 24px 80px rgba(0,0,0,.35);}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
+.login-logo-icon{width:44px;height:44px;background:#1a3a5c;border-radius:10px;display:flex;align-items:center;justify-content:center;}
+.login-title{font-size:17px;font-weight:700;color:#1a1d21;}
+.login-sub{font-size:12px;color:#9aa2ac;margin-top:2px;}
+.login-field{margin-bottom:14px;}
+.login-label{font-size:12px;font-weight:600;color:#6b7684;margin-bottom:5px;display:block;}
+.login-input{width:100%;padding:11px 14px;font-size:14px;border:1.5px solid #e0e4e8;border-radius:10px;font-family:inherit;outline:none;transition:border .15s;background:#f8f9fa;}
+.login-input:focus{border-color:#1a3a5c;background:#fff;}
+.login-btn{width:100%;padding:13px;background:#1a3a5c;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s;margin-top:6px;}
+.login-btn:hover{background:#14304d;}
+.login-btn:active{transform:scale(.98);}
+.login-err{background:#fcebeb;color:#a32d2d;border-radius:8px;padding:9px 12px;font-size:12px;font-weight:500;margin-top:10px;display:none;text-align:center;}
+.login-err.show{display:block;}
+.login-footer{text-align:center;font-size:11px;color:#c0c6ce;margin-top:20px;}
+.user-badge{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border-radius:20px;padding:4px 12px 4px 6px;cursor:pointer;}
+.user-badge:hover{background:rgba(255,255,255,.2);}
+.user-avatar{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;}
+.user-name{font-size:12px;font-weight:600;color:rgba(255,255,255,.9);}
+
 </style>
 </head>
 <body>
 
 <!-- 로딩 오버레이 -->
+
+<!-- 로그인 화면 -->
+<div class="login-wrap" id="login-wrap">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" width="24" height="24">
+          <rect x="2" y="7" width="20" height="14" rx="2"/>
+          <path d="M16 7V5a2 2 0 0 0-4 0v2"/>
+          <path d="M12 12v4M10 14h4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="login-title">자재관리시스템</div>
+        <div class="login-sub">평택 브레인시티 공동3블럭</div>
+      </div>
+    </div>
+    <div class="login-field">
+      <label class="login-label">아이디</label>
+      <input class="login-input" type="text" id="login-id" placeholder="아이디 입력" autocomplete="username">
+    </div>
+    <div class="login-field">
+      <label class="login-label">비밀번호</label>
+      <input class="login-input" type="password" id="login-pw" placeholder="비밀번호 입력"
+        autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="login-btn" onclick="doLogin()">로그인</button>
+    <div class="login-err" id="login-err">아이디 또는 비밀번호가 올바르지 않습니다</div>
+    <div class="login-footer">삼인건설 자재관리팀</div>
+  </div>
+</div>
+
 <div class="loading-overlay" id="loading">
   <div class="spinner"></div>
   <div class="loading-text" id="loading-text">Google Sheets 연결 중...</div>
@@ -224,7 +279,7 @@ tfoot td{padding:9px 12px;font-weight:600;background:var(--bg3);border-top:1px s
   <div class="main">
     <header class="topbar">
       <div class="topbar-title" id="topbar-title">대시보드</div>
-      <div class="topbar-right">
+      <div class="topbar-right"><div id="topbar-user"></div>
         <span style="font-size:12px;color:var(--text2)" id="today-label"></span>
         <button class="btn btn-sm" onclick="syncAll()" id="sync-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
@@ -507,6 +562,88 @@ tfoot td{padding:9px 12px;font-weight:600;background:var(--bg3);border-top:1px s
 </div>
 
 <script>
+
+// ════════════════════════════════════════════
+//  로그인 / 사용자 관리
+// ════════════════════════════════════════════
+// 계정 목록 — 아이디: { name, pw, role }
+// role: admin(관리자) / user(일반)
+const USERS = {
+  admin:   { name:'관리자',    pw:'samIn2025!', role:'admin' },
+  manager: { name:'현장소장',  pw:'samIn1234',  role:'admin' },
+  stock1:  { name:'자재담당1', pw:'stock1234',  role:'user'  },
+  stock2:  { name:'자재담당2', pw:'stock5678',  role:'user'  },
+  office:  { name:'사무실',    pw:'office1234', role:'user'  },
+};
+
+let currentUser = null;
+
+function doLogin() {
+  const id  = document.getElementById('login-id').value.trim();
+  const pw  = document.getElementById('login-pw').value;
+  const err = document.getElementById('login-err');
+  const u   = USERS[id];
+  if (!u || u.pw !== pw) {
+    err.classList.add('show');
+    document.getElementById('login-pw').value = '';
+    document.getElementById('login-pw').focus();
+    setTimeout(() => err.classList.remove('show'), 3000);
+    return;
+  }
+  currentUser = { id, ...u };
+  localStorage.setItem('mat_session', JSON.stringify({ id, name: u.name, role: u.role, ts: Date.now() }));
+  document.getElementById('login-wrap').style.display = 'none';
+  applyRole();
+  setUserBadge(u.name);
+  if (API_URL) syncAll();
+  else goPage('settings', document.querySelectorAll('.nav-item')[7]);
+}
+
+function doLogout() {
+  if (!confirm('로그아웃 하시겠습니까?')) return;
+  localStorage.removeItem('mat_session');
+  currentUser = null;
+  document.getElementById('login-id').value = '';
+  document.getElementById('login-pw').value = '';
+  document.getElementById('login-wrap').style.display = 'flex';
+  document.getElementById('topbar-user').innerHTML = '';
+  document.getElementById('login-id').focus();
+}
+
+function setUserBadge(name) {
+  document.getElementById('topbar-user').innerHTML =
+    '<div class="user-badge" onclick="doLogout()" title="클릭 시 로그아웃">' +
+    '<div class="user-avatar">' + name[0] + '</div>' +
+    '<div class="user-name">' + name + '</div></div>';
+}
+
+function applyRole() {
+  // 일반 사용자는 연결설정 숨김
+  if (currentUser && currentUser.role !== 'admin') {
+    document.querySelectorAll('.nav-item').forEach(el => {
+      if (el.getAttribute('onclick') && el.getAttribute('onclick').includes('settings'))
+        el.style.display = 'none';
+    });
+  }
+}
+
+function checkSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem('mat_session') || 'null');
+    if (s && (Date.now() - s.ts) < 8 * 60 * 60 * 1000) {
+      const u = USERS[s.id];
+      if (u) {
+        currentUser = { id: s.id, ...u };
+        document.getElementById('login-wrap').style.display = 'none';
+        applyRole();
+        setUserBadge(u.name);
+        return true;
+      }
+    }
+  } catch(e) {}
+  return false;
+}
+
 // ════════════════════════════════════════════
 //  설정 & 상태
 // ════════════════════════════════════════════
@@ -1196,19 +1333,24 @@ function doPrint(){
 //  초기화
 // ════════════════════════════════════════════
 // 저장된 설정 복원
-if (API_URL) {
-  document.getElementById('cfg-url').value = API_URL;
-  document.getElementById('cfg-site').value = CFG_SITE;
-  document.getElementById('cfg-user').value = CFG_USER;
-  syncAll();
-} else {
+// 세션 확인 후 자동 로그인 처리
+if (!checkSession()) {
   hideLoading();
-  setSyncStatus('err','미연결 — 설정 필요');
-  // 설정 페이지로 안내
-  setTimeout(()=>{
-    goPage('settings', document.querySelectorAll('.nav-item')[7]);
-    toast('왼쪽 메뉴 "연결 설정"에서 Google Sheets URL을 입력하세요','warn');
-  }, 500);
+  document.getElementById('login-id').focus();
+} else {
+  if (API_URL) {
+    document.getElementById('cfg-url').value = API_URL;
+    document.getElementById('cfg-site').value = CFG_SITE;
+    document.getElementById('cfg-user').value = CFG_USER;
+    syncAll();
+  } else {
+    hideLoading();
+    setSyncStatus('err','미연결 — 설정 필요');
+    setTimeout(()=>{
+      goPage('settings', document.querySelectorAll('.nav-item')[7]);
+      toast('왼쪽 메뉴 "연결 설정"에서 Google Sheets URL을 입력하세요','warn');
+    }, 500);
+  }
 }
 </script>
 </body>
