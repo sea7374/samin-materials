@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>자재관리시스템 — 평택 브레인시티 공동3블럭</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#1a3a5c;--navy-d:#14304d;
+  --bg:#f8f9fa;--bg2:#fff;--bg3:#f1f3f5;
+  --border:#e0e4e8;--border2:#cdd2d8;
+  --text:#1a1d21;--text2:#6b7684;--text3:#9aa2ac;
+  --ok:#1D9E75;--ok-bg:#E1F5EE;--ok-t:#0F6E56;
+  --warn:#BA7517;--warn-bg:#FAEEDA;--warn-t:#854F0B;
+  --danger:#E24B4A;--danger-bg:#FCEBEB;--danger-t:#A32D2D;
+  --info:#378ADD;--info-bg:#E6F1FB;--info-t:#185FA5;
+  --purple:#7F77DD;--purple-bg:#EEEDFE;--purple-t:#3C3489;
+  --radius:8px;--radius-lg:12px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.04);
+}
+body{font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;}
+.app-wrap{display:flex;min-height:100vh;}
+.sidebar{width:220px;background:var(--navy);flex-shrink:0;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;}
+.sidebar-logo{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.1);}
+.sidebar-logo-icon{width:36px;height:36px;background:rgba(255,255,255,.15);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;}
+.sidebar-title{font-size:13px;font-weight:600;color:#fff;line-height:1.4;}
+.sidebar-sub{font-size:11px;color:rgba(255,255,255,.5);margin-top:2px;}
+.sidebar-nav{flex:1;padding:12px 0;overflow-y:auto;}
+.nav-section{padding:8px 18px 4px;font-size:10px;font-weight:600;color:rgba(255,255,255,.35);letter-spacing:.08em;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;font-size:13px;color:rgba(255,255,255,.7);cursor:pointer;transition:all .15s;border-left:3px solid transparent;}
+.nav-item:hover{color:#fff;background:rgba(255,255,255,.07);}
+.nav-item.active{color:#fff;background:rgba(255,255,255,.12);border-left-color:#fff;}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;}
+.sync-status{padding:10px 18px;font-size:11px;display:flex;align-items:center;gap:6px;}
+.sync-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.sync-dot.ok{background:#1D9E75;}
+.sync-dot.loading{background:#BA7517;animation:pulse .8s infinite;}
+.sync-dot.err{background:#E24B4A;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.sidebar-footer{padding:12px 18px;border-top:1px solid rgba(255,255,255,.1);font-size:11px;color:rgba(255,255,255,.35);}
+.main{margin-left:220px;flex:1;display:flex;flex-direction:column;min-height:100vh;}
+.topbar{height:54px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:50;}
+.topbar-title{font-size:15px;font-weight:600;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.content{padding:24px;flex:1;}
+
+/* 설정 배너 */
+.setup-banner{background:linear-gradient(135deg,#1a3a5c,#2c5282);border-radius:var(--radius-lg);padding:20px 24px;margin-bottom:20px;color:#fff;display:flex;align-items:flex-start;gap:16px;}
+.setup-banner svg{flex-shrink:0;margin-top:2px;}
+.setup-banner h3{font-size:14px;font-weight:600;margin-bottom:6px;}
+.setup-banner p{font-size:12px;opacity:.8;line-height:1.6;}
+.setup-input{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+.setup-input input{flex:1;min-width:200px;padding:8px 12px;border-radius:var(--radius);border:none;font-size:13px;font-family:monospace;background:rgba(255,255,255,.15);color:#fff;}
+.setup-input input::placeholder{color:rgba(255,255,255,.5);}
+.setup-input input:focus{outline:none;background:rgba(255,255,255,.25);}
+
+/* 나머지 공통 */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.metric-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;box-shadow:var(--shadow);}
+.metric-label{font-size:11px;color:var(--text2);margin-bottom:6px;font-weight:500;}
+.metric-value{font-size:26px;font-weight:700;color:var(--text);line-height:1;}
+.metric-unit{font-size:11px;color:var(--text3);margin-top:2px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden;}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-size:14px;font-weight:600;}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.toolbar input,.toolbar select{font-size:13px;padding:6px 10px;height:34px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text);outline:none;}
+.toolbar input:focus,.toolbar select:focus{border-color:var(--navy);}
+.toolbar input{flex:1;min-width:140px;}
+.btn{padding:6px 14px;height:34px;font-size:13px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text);cursor:pointer;white-space:nowrap;transition:all .15s;font-family:inherit;display:inline-flex;align-items:center;gap:5px;}
+.btn:hover{background:var(--bg3);}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.btn-primary{background:var(--navy);color:#fff;border-color:var(--navy);}
+.btn-primary:hover:not(:disabled){background:var(--navy-d);}
+.btn-success{background:var(--ok);color:#fff;border-color:var(--ok);}
+.btn-danger{color:var(--danger-t);border-color:var(--danger-t);}
+.btn-danger:hover{background:var(--danger-bg);}
+.btn-print{background:#2c5282;color:#fff;border-color:#2c5282;}
+.btn-sm{padding:2px 9px;height:26px;font-size:11px;}
+.btn-xs{padding:1px 7px;height:22px;font-size:10px;}
+.table-wrap{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{background:var(--bg3);padding:9px 12px;text-align:left;font-weight:600;font-size:11px;color:var(--text2);border-bottom:1px solid var(--border);}
+th.r,td.r{text-align:right;}
+tbody td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:#f7f9fb;}
+tfoot td{padding:9px 12px;font-weight:600;background:var(--bg3);border-top:1px solid var(--border);}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+.b-ok{background:var(--ok-bg);color:var(--ok-t);}
+.b-low{background:var(--warn-bg);color:var(--warn-t);}
+.b-out{background:var(--danger-bg);color:var(--danger-t);}
+.b-req{background:var(--warn-bg);color:var(--warn-t);}
+.b-sent{background:var(--info-bg);color:var(--info-t);}
+.b-conf{background:var(--purple-bg);color:var(--purple-t);}
+.b-arr{background:var(--ok-bg);color:var(--ok-t);}
+.b-cancel{background:var(--danger-bg);color:var(--danger-t);}
+.b-io-in{background:var(--info-bg);color:var(--info-t);}
+.b-io-out{background:#FBEAF0;color:#993556;}
+.progress-bar{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;min-width:70px;}
+.progress-fill{height:100%;border-radius:3px;}
+.cat-pill{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600;}
+.toast{position:fixed;bottom:24px;right:24px;z-index:9999;background:var(--text);color:#fff;padding:11px 18px;border-radius:var(--radius);font-size:13px;font-weight:500;box-shadow:0 4px 20px rgba(0,0,0,.25);opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.ok{background:var(--ok);}
+.toast.warn{background:var(--warn);}
+.toast.err{background:var(--danger);}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;z-index:500;padding:40px 16px;overflow-y:auto;}
+.modal-bg.open{display:flex;}
+.modal{background:var(--bg2);border-radius:var(--radius-lg);border:1px solid var(--border);padding:24px;width:520px;max-width:100%;margin-bottom:40px;box-shadow:0 20px 60px rgba(0,0,0,.2);}
+.modal-lg{width:720px;}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:18px;}
+.form-group{margin-bottom:12px;}
+.form-label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;display:block;}
+.form-control{width:100%;padding:7px 10px;font-size:13px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text);font-family:inherit;outline:none;transition:border .15s;}
+.form-control:focus{border-color:var(--navy);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);}
+.po-item-row{display:grid;grid-template-columns:2fr 75px 65px 100px 24px;gap:6px;align-items:center;margin-bottom:6px;}
+.pi{font-size:12px;padding:5px 8px;height:30px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text);font-family:inherit;width:100%;outline:none;}
+.pi:focus{border-color:var(--navy);}
+.po-add-row{border:1px dashed var(--border2);border-radius:var(--radius);padding:8px;text-align:center;cursor:pointer;font-size:12px;color:var(--text3);}
+.po-add-row:hover{background:var(--bg3);}
+.del-btn{width:22px;height:22px;border:none;background:none;color:var(--danger-t);cursor:pointer;border-radius:4px;font-size:15px;display:flex;align-items:center;justify-content:center;}
+.del-btn:hover{background:var(--danger-bg);}
+.loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.7);display:none;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:12px;}
+.loading-overlay.show{display:flex;}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--navy);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:13px;color:var(--text2);}
+.page{display:none;}.page.active{display:block;}
+/* 발주서 */
+.po-doc{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;max-width:680px;margin:0 auto;color:#222;}
+.po-doc-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;padding-bottom:14px;border-bottom:3px solid var(--navy);}
+.po-doc-title{font-size:26px;font-weight:700;color:var(--navy);letter-spacing:.05em;}
+.po-doc-meta{text-align:right;font-size:11px;color:#666;line-height:2.2;}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+.party-box{border:1px solid #ddd;border-radius:6px;padding:12px 14px;}
+.party-label{font-size:9px;font-weight:700;color:#888;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px;}
+.party-name{font-size:13px;font-weight:700;color:#222;margin-bottom:4px;}
+.party-info{font-size:11px;color:#666;line-height:1.9;}
+.po-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:14px;}
+.po-tbl th{background:var(--navy);color:#fff;padding:7px 8px;text-align:left;font-weight:600;}
+.po-tbl th.r,.po-tbl td.r{text-align:right;}
+.po-tbl td{padding:7px 8px;border-bottom:1px solid #eee;}
+.po-tbl tfoot td{background:#f7f7f7;border-top:1px solid #ccc;font-size:12px;}
+.po-tbl tfoot tr:last-child td{font-size:15px;font-weight:700;color:var(--navy);}
+.po-bottom{display:grid;grid-template-columns:1fr auto;gap:14px;margin-top:14px;align-items:start;}
+.sign-grid{display:flex;gap:8px;}
+.sign-box{border:1px solid #ddd;border-radius:6px;text-align:center;padding:8px 10px;min-width:76px;}
+.sign-label{font-size:9px;color:#888;font-weight:700;letter-spacing:.05em;margin-bottom:20px;}
+.sign-line{border-top:1px solid #ccc;padding-top:5px;font-size:10px;color:#888;}
+@media(max-width:900px){
+  .sidebar{width:58px;}
+  .sidebar-title,.sidebar-sub,.nav-item span,.nav-section,.sidebar-footer,.sync-status span{display:none;}
+  .main{margin-left:58px;}
+  .metrics{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<!-- 로딩 오버레이 -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Google Sheets 연결 중...</div>
+</div>
+
+<div class="app-wrap">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" width="20" height="20">
+          <rect x="2" y="7" width="20" height="14" rx="2"/>
+          <path d="M16 7V5a2 2 0 0 0-4 0v2"/>
+          <path d="M12 12v4M10 14h4"/>
+        </svg>
+      </div>
+      <div class="sidebar-title">자재관리시스템</div>
+      <div class="sidebar-sub">평택 브레인시티 공동3블럭</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">메인</div>
+      <div class="nav-item active" onclick="goPage('dashboard',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        <span>대시보드</span>
+      </div>
+      <div class="nav-section">자재</div>
+      <div class="nav-item" onclick="goPage('stock',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        <span>재고현황</span>
+      </div>
+      <div class="nav-item" onclick="goPage('inout',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        <span>입출고 관리</span>
+      </div>
+      <div class="nav-item" onclick="goPage('ledger',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>거래원장</span>
+      </div>
+      <div class="nav-section">발주</div>
+      <div class="nav-item" onclick="goPage('po',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 12h6M9 16h4"/></svg>
+        <span>발주서 관리</span>
+      </div>
+      <div class="nav-section">설정</div>
+      <div class="nav-item" onclick="goPage('vendor',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>업체 관리</span>
+      </div>
+      <div class="nav-item" onclick="goPage('settings',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>연결 설정</span>
+      </div>
+    </nav>
+    <div class="sync-status" id="sync-status">
+      <div class="sync-dot err" id="sync-dot"></div>
+      <span id="sync-label" style="color:rgba(255,255,255,.5);font-size:11px">미연결</span>
+    </div>
+    <div class="sidebar-footer">v2.0 Google Sheets 연동</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="topbar-title">대시보드</div>
+      <div class="topbar-right">
+        <span style="font-size:12px;color:var(--text2)" id="today-label"></span>
+        <button class="btn btn-sm" onclick="syncAll()" id="sync-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          새로고침
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- 대시보드 -->
+      <div id="page-dashboard" class="page active">
+        <div class="metrics">
+          <div class="metric-card"><div class="metric-label">총 자재 품목</div><div class="metric-value" id="d-items">-</div><div class="metric-unit">품목</div></div>
+          <div class="metric-card"><div class="metric-label">발주 진행 중</div><div class="metric-value" id="d-po" style="color:var(--warn-t)">-</div><div class="metric-unit">건</div></div>
+          <div class="metric-card"><div class="metric-label">누계 공급가액</div><div class="metric-value" id="d-amt" style="font-size:18px">-</div><div class="metric-unit">원</div></div>
+          <div class="metric-card"><div class="metric-label">재고 주의 품목</div><div class="metric-value" id="d-warn" style="color:var(--danger-t)">-</div><div class="metric-unit">품목</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="card">
+            <div class="card-header"><div class="card-title">⚠ 재고 주의 품목</div><button class="btn btn-sm btn-primary" onclick="goPage('stock',document.querySelectorAll('.nav-item')[2])">전체보기</button></div>
+            <div style="overflow:hidden"><table><thead><tr><th>품목명</th><th class="r">재고</th><th>단위</th><th>상태</th></tr></thead><tbody id="d-warn-tbody"></tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">📋 최근 발주서</div><button class="btn btn-sm btn-primary" onclick="goPage('po',document.querySelectorAll('.nav-item')[5])">전체보기</button></div>
+            <div style="overflow:hidden"><table><thead><tr><th>발주번호</th><th>업체</th><th class="r">금액</th><th>상태</th></tr></thead><tbody id="d-po-tbody"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 재고현황 -->
+      <div id="page-stock" class="page">
+        <div class="metrics" style="grid-template-columns:repeat(4,1fr)">
+          <div class="metric-card"><div class="metric-label">총 품목</div><div class="metric-value" id="s-total">0</div></div>
+          <div class="metric-card"><div class="metric-label">재고 정상</div><div class="metric-value" id="s-ok" style="color:var(--ok-t)">0</div></div>
+          <div class="metric-card"><div class="metric-label">부족 경고</div><div class="metric-value" id="s-low" style="color:var(--warn-t)">0</div></div>
+          <div class="metric-card"><div class="metric-label">소진</div><div class="metric-value" id="s-out" style="color:var(--danger-t)">0</div></div>
+        </div>
+        <div class="toolbar">
+          <input type="text" id="ss" placeholder="품목명 검색..." oninput="rStock()">
+          <select id="sc" onchange="rStock()"><option value="">전체 분류</option><option>공구/장비</option><option>소모자재</option><option>거푸집</option><option>전기/조명</option><option>안전/청소</option><option>방수/지수</option><option>부자재</option><option>기타</option></select>
+          <select id="sv" onchange="rStock()"><option value="">전체 업체</option></select>
+          <button class="btn btn-primary" onclick="openStockModal()">+ 자재 등록</button>
+          <button class="btn" onclick="openPoFromStock()">선택 발주 ↗</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th><input type="checkbox" id="chk-all" onchange="toggleAll(this)"></th><th>품목명</th><th>분류</th><th class="r">현재고</th><th>단위</th><th>상태</th><th>재고율</th><th class="r">단가</th><th>공급업체</th><th>관리</th></tr></thead>
+          <tbody id="stock-tbody"></tbody>
+        </table></div>
+      </div>
+
+      <!-- 입출고 -->
+      <div id="page-inout" class="page">
+        <div class="toolbar">
+          <select id="iof" onchange="rInout()"><option value="">전체</option><option>입고</option><option>출고</option></select>
+          <input type="date" id="iod" oninput="rInout()">
+          <input type="text" id="ios" placeholder="품목명 검색..." oninput="rInout()">
+          <button class="btn btn-primary" onclick="openInoutModal()">+ 입출고 등록</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>일자</th><th>구분</th><th>품목명</th><th class="r">수량</th><th>단위</th><th>사용처/팀</th><th>비고</th></tr></thead>
+          <tbody id="inout-tbody"></tbody>
+        </table></div>
+      </div>
+
+      <!-- 거래원장 -->
+      <div id="page-ledger" class="page">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px">
+          <div class="metric-card"><div class="metric-label">8월 공급가액 (제이월드플러스)</div><div class="metric-value" style="font-size:18px">1,934,000</div><div class="metric-unit">원 (VAT 별도)</div></div>
+          <div class="metric-card"><div class="metric-label">10월 공급가액 (아이앤)</div><div class="metric-value" style="font-size:18px">24,343,500</div><div class="metric-unit">원 (VAT 별도)</div></div>
+          <div class="metric-card"><div class="metric-label">누계 합계금액</div><div class="metric-value" style="font-size:18px;color:var(--navy)">28,905,975</div><div class="metric-unit">원 (VAT 포함)</div></div>
+        </div>
+        <div class="toolbar">
+          <select id="lv" onchange="rLedger()"><option value="">전체 업체</option><option>아이앤</option><option>(주)제이월드플러스</option></select>
+          <select id="lc" onchange="rLedger()"><option value="">전체 분류</option><option>공구/장비</option><option>소모자재</option><option>거푸집</option><option>전기/조명</option><option>안전/청소</option><option>방수/지수</option><option>기타</option></select>
+          <input type="text" id="ls" placeholder="품목명 검색..." oninput="rLedger()">
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>날짜</th><th>업체</th><th>품목명</th><th>분류</th><th class="r">수량</th><th>단위</th><th class="r">단가</th><th class="r">공급가액</th><th class="r">세액</th><th class="r">합계</th></tr></thead>
+          <tbody id="ledger-tbody"></tbody>
+          <tfoot><tr id="ledger-foot"></tr></tfoot>
+        </table></div>
+      </div>
+
+      <!-- 발주서 -->
+      <div id="page-po" class="page">
+        <div class="metrics">
+          <div class="metric-card"><div class="metric-label">전체 발주서</div><div class="metric-value" id="po-total">0</div></div>
+          <div class="metric-card"><div class="metric-label">진행 중</div><div class="metric-value" id="po-pend" style="color:var(--warn-t)">0</div></div>
+          <div class="metric-card"><div class="metric-label">이번달 발주액</div><div class="metric-value" id="po-amt" style="font-size:18px">0</div><div class="metric-unit">원</div></div>
+          <div class="metric-card"><div class="metric-label">입고 완료</div><div class="metric-value" id="po-done" style="color:var(--ok-t)">0</div></div>
+        </div>
+        <div class="toolbar">
+          <select id="pof" onchange="rPo()"><option value="">전체 상태</option><option>작성중</option><option>발주완료</option><option>확인중</option><option>입고완료</option><option>취소</option></select>
+          <select id="pov" onchange="rPo()"><option value="">전체 업체</option></select>
+          <input type="text" id="pos" placeholder="품목명/업체 검색..." oninput="rPo()">
+          <button class="btn btn-primary" onclick="openPoModal()">+ 발주서 작성</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>발주번호</th><th>발주일</th><th>공급업체</th><th>품목</th><th class="r">발주금액</th><th>납기예정</th><th>상태</th><th>담당자</th><th>관리</th></tr></thead>
+          <tbody id="po-tbody"></tbody>
+        </table></div>
+      </div>
+
+      <!-- 업체 관리 -->
+      <div id="page-vendor" class="page">
+        <div class="toolbar">
+          <input type="text" id="vs" placeholder="업체명 검색..." oninput="rVendor()">
+          <button class="btn btn-primary" onclick="openVendorModal()">+ 업체 등록</button>
+        </div>
+        <div id="vendor-list"></div>
+      </div>
+
+      <!-- 연결 설정 -->
+      <div id="page-settings" class="page">
+        <div class="card" style="max-width:640px">
+          <div class="card-header"><div class="card-title">⚙ Google Sheets 연결 설정</div></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Apps Script 웹앱 URL</label>
+              <input class="form-control" id="cfg-url" placeholder="https://script.google.com/macros/s/XXXXXXXX/exec" style="font-family:monospace;font-size:12px">
+              <div style="font-size:11px;color:var(--text3);margin-top:5px">Google Apps Script 배포 후 받은 웹앱 URL을 입력하세요</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">현장명</label>
+              <input class="form-control" id="cfg-site" value="평택 브레인시티 공동3블럭">
+            </div>
+            <div class="form-group">
+              <label class="form-label">담당자 이름</label>
+              <input class="form-control" id="cfg-user" placeholder="예: 김현장">
+            </div>
+            <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+              <button class="btn btn-primary" onclick="saveConfig()">설정 저장 및 연결</button>
+              <button class="btn" onclick="testConnection()">연결 테스트</button>
+              <button class="btn" onclick="initSheetData()">초기 데이터 업로드</button>
+            </div>
+            <div id="cfg-result" style="margin-top:12px;font-size:12px;padding:10px;border-radius:var(--radius);display:none"></div>
+
+            <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border)">
+              <div style="font-size:13px;font-weight:600;margin-bottom:12px">📋 설정 순서</div>
+              <div style="font-size:12px;color:var(--text2);line-height:2.2">
+                <div><strong>1단계</strong> — Google Sheets 새 파일 생성</div>
+                <div><strong>2단계</strong> — 확장프로그램 → Apps Script → 코드 붙여넣기 → 저장</div>
+                <div><strong>3단계</strong> — 배포 → 새 배포 → 웹앱 → 액세스: 모든 사람 → 배포</div>
+                <div><strong>4단계</strong> — 생성된 URL을 위 입력란에 붙여넣기</div>
+                <div><strong>5단계</strong> — "설정 저장 및 연결" 클릭</div>
+                <div><strong>6단계</strong> — "초기 데이터 업로드" 클릭 (최초 1회)</div>
+                <div><strong>7단계</strong> — HTML 파일을 팀원에게 배포</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 모달들 -->
+<div class="modal-bg" id="mo-stock" onclick="closeOut(event,'mo-stock')">
+  <div class="modal">
+    <div class="modal-title">자재 등록</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">품목명 *</label><input class="form-control" id="ns-name"></div>
+      <div class="form-group"><label class="form-label">분류</label><select class="form-control" id="ns-cat"><option>공구/장비</option><option>소모자재</option><option>거푸집</option><option>전기/조명</option><option>안전/청소</option><option>방수/지수</option><option>부자재</option><option>기타</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">단위</label><select class="form-control" id="ns-unit"><option>EA</option><option>봉</option><option>R/L</option><option>BOX</option><option>SET</option><option>장</option><option>대</option><option>조</option><option>M</option><option>개</option></select></div>
+      <div class="form-group"><label class="form-label">단가</label><input class="form-control" type="number" id="ns-price" value="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">현재고</label><input class="form-control" type="number" id="ns-qty" value="0"></div>
+      <div class="form-group"><label class="form-label">최소재고</label><input class="form-control" type="number" id="ns-min" value="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">최대재고</label><input class="form-control" type="number" id="ns-max" value="0"></div>
+      <div class="form-group"><label class="form-label">공급업체</label><select class="form-control" id="ns-vendor"><option value="">선택</option></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeMo('mo-stock')">취소</button>
+      <button class="btn btn-primary" onclick="saveStock()">등록</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="mo-inout" onclick="closeOut(event,'mo-inout')">
+  <div class="modal">
+    <div class="modal-title">입출고 등록</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">구분</label><select class="form-control" id="ni-type"><option>입고</option><option>출고</option></select></div>
+      <div class="form-group"><label class="form-label">일자</label><input class="form-control" type="date" id="ni-date"></div>
+    </div>
+    <div class="form-group"><label class="form-label">품목 *</label><select class="form-control" id="ni-mat"></select></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">수량 *</label><input class="form-control" type="number" id="ni-qty"></div>
+      <div class="form-group"><label class="form-label">사용처/팀</label><input class="form-control" id="ni-team"></div>
+    </div>
+    <div class="form-group"><label class="form-label">비고</label><input class="form-control" id="ni-note"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeMo('mo-inout')">취소</button>
+      <button class="btn btn-primary" onclick="saveInout()">등록</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="mo-vendor" onclick="closeOut(event,'mo-vendor')">
+  <div class="modal">
+    <div class="modal-title" id="vendor-modal-title">업체 등록</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">업체명 *</label><input class="form-control" id="nv-name"></div>
+      <div class="form-group"><label class="form-label">사업자번호</label><input class="form-control" id="nv-biz" placeholder="000-00-00000"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">대표자</label><input class="form-control" id="nv-ceo"></div>
+      <div class="form-group"><label class="form-label">연락처</label><input class="form-control" id="nv-tel"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">주소</label><input class="form-control" id="nv-addr"></div>
+      <div class="form-group"><label class="form-label">은행/계좌</label><input class="form-control" id="nv-bank"></div>
+    </div>
+    <div class="form-group"><label class="form-label">비고</label><input class="form-control" id="nv-note"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeMo('mo-vendor')">취소</button>
+      <button class="btn btn-primary" onclick="saveVendor()">등록</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="mo-po" onclick="closeOut(event,'mo-po')">
+  <div class="modal modal-lg">
+    <div class="modal-title" id="po-modal-title">발주서 작성</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">발주번호</label><input class="form-control" id="po-num" readonly style="background:var(--bg3)"></div>
+      <div class="form-group"><label class="form-label">발주일자 *</label><input class="form-control" type="date" id="po-date"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">공급업체 *</label><select class="form-control" id="po-vsel"></select></div>
+      <div class="form-group"><label class="form-label">납기예정일 *</label><input class="form-control" type="date" id="po-delivery"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">현장명</label><input class="form-control" id="po-site"></div>
+      <div class="form-group"><label class="form-label">담당자</label><input class="form-control" id="po-manager"></div>
+    </div>
+    <div style="margin:14px 0 6px;font-size:13px;font-weight:600">발주 품목</div>
+    <div style="display:grid;grid-template-columns:2fr 75px 65px 100px 24px;gap:6px;margin-bottom:5px;padding:0 2px">
+      <div style="font-size:11px;color:var(--text2);font-weight:600">품목명</div><div style="font-size:11px;color:var(--text2);font-weight:600">수량</div><div style="font-size:11px;color:var(--text2);font-weight:600">단위</div><div style="font-size:11px;color:var(--text2);font-weight:600;text-align:right">단가</div><div></div>
+    </div>
+    <div id="po-items"></div>
+    <div class="po-add-row" onclick="addPoItem()">+ 품목 추가</div>
+    <div style="margin-top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;border-top:1px solid var(--border);padding-top:12px">
+      <div style="display:flex;gap:2rem;font-size:13px"><span style="color:var(--text2)">공급가액</span><span id="po-sub" style="font-weight:600">0원</span></div>
+      <div style="display:flex;gap:2rem;font-size:13px"><span style="color:var(--text2)">부가세 10%</span><span id="po-vat">0원</span></div>
+      <div style="display:flex;gap:2rem;font-size:16px;font-weight:700;border-top:1px solid var(--border);padding-top:8px;margin-top:4px"><span>합계</span><span id="po-grand" style="color:var(--navy)">0원</span></div>
+    </div>
+    <div class="form-group" style="margin-top:12px"><label class="form-label">비고</label><textarea class="form-control" id="po-note" rows="2" style="resize:none"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeMo('mo-po')">취소</button>
+      <button class="btn btn-primary" onclick="savePo('작성중')">임시저장</button>
+      <button class="btn btn-success" onclick="savePo('발주완료')">발주 완료</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="mo-preview" onclick="closeOut(event,'mo-preview')">
+  <div class="modal modal-lg">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div style="font-size:16px;font-weight:700">발주서 미리보기</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="print-size" style="font-size:12px;padding:4px 8px;height:30px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text)"><option value="A4">A4 세로</option><option value="A4L">A4 가로</option></select>
+        <button class="btn btn-sm btn-print" onclick="doPrint()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>인쇄
+        </button>
+        <button class="btn btn-sm" onclick="closeMo('mo-preview')">닫기</button>
+      </div>
+    </div>
+    <div style="background:var(--bg3);border-radius:var(--radius-lg);padding:20px"><div class="po-doc" id="po-doc-body"></div></div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+//  설정 & 상태
+// ════════════════════════════════════════════
+const TODAY = new Date().toISOString().split('T')[0];
+document.getElementById('today-label').textContent = new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'});
+
+// localStorage에서 설정 불러오기
+let API_URL  = localStorage.getItem('mat_api_url') || '';
+let CFG_SITE = localStorage.getItem('mat_site')    || '평택 브레인시티 공동3블럭';
+let CFG_USER = localStorage.getItem('mat_user')    || '';
+
+// 메모리 캐시 (Sheets에서 불러온 데이터)
+let vendors   = [];
+let stockData = [];
+let inoutData = [];
+let poList    = [];
+let nextPoId  = 1;
+
+let editingPoId = null, poRowCnt = 0, currentPreviewId = null, editVendorId = null;
+
+// 색상 상수
+const catC  = {'공구/장비':'#378ADD','소모자재':'#1D9E75','거푸집':'#7F77DD','전기/조명':'#BA7517','안전/청소':'#639922','방수/지수':'#0F6E56','부자재':'#D4537E','철근/철물':'#D85A30','기타':'#888780'};
+const catBg = {'공구/장비':'#E6F1FB','소모자재':'#E1F5EE','거푸집':'#EEEDFE','전기/조명':'#FAEEDA','안전/청소':'#EAF3DE','방수/지수':'#E1F5EE','부자재':'#FBEAF0','철근/철물':'#FAECE7','기타':'#F1EFE8'};
+
+// ════════════════════════════════════════════
+//  Google Sheets API 통신
+// ════════════════════════════════════════════
+async function api(params) {
+  if (!API_URL) throw new Error('API URL이 설정되지 않았습니다');
+  const url = API_URL + '?' + new URLSearchParams(params);
+  const res = await fetch(url);
+  return await res.json();
+}
+async function apiPost(body) {
+  if (!API_URL) throw new Error('API URL이 설정되지 않았습니다');
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    body: JSON.stringify(body)
+  });
+  return await res.json();
+}
+
+function showLoading(text='처리 중...') {
+  document.getElementById('loading-text').textContent = text;
+  document.getElementById('loading').classList.add('show');
+}
+function hideLoading() { document.getElementById('loading').classList.remove('show'); }
+
+function setSyncStatus(state, label) {
+  const dot = document.getElementById('sync-dot');
+  dot.className = 'sync-dot ' + state;
+  document.getElementById('sync-label').textContent = label;
+}
+
+// 전체 데이터 동기화
+async function syncAll() {
+  if (!API_URL) { toast('먼저 연결 설정을 완료하세요','warn'); goPage('settings', document.querySelectorAll('.nav-item')[7]); return; }
+  showLoading('Google Sheets 동기화 중...');
+  setSyncStatus('loading','동기화 중...');
+  try {
+    const [v, s, io, po] = await Promise.all([
+      api({sheet:'vendors'}),
+      api({sheet:'stock'}),
+      api({sheet:'inout'}),
+      api({sheet:'po'}),
+    ]);
+    vendors   = Array.isArray(v)  ? v  : [];
+    stockData = Array.isArray(s)  ? s  : [];
+    inoutData = Array.isArray(io) ? io : [];
+    poList    = Array.isArray(po) ? po : [];
+    nextPoId  = poList.length ? Math.max(...poList.map(p=>p.id||0)) + 1 : 1;
+    setSyncStatus('ok', '연결됨 ' + new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}));
+    syncVendorDropdowns();
+    // 현재 페이지 새로고침
+    const activePage = document.querySelector('.page.active')?.id?.replace('page-','');
+    if (activePage) refreshPage(activePage);
+    toast('동기화 완료');
+  } catch(e) {
+    setSyncStatus('err','연결 오류');
+    toast('동기화 실패: ' + e.message,'err');
+  } finally { hideLoading(); }
+}
+
+function refreshPage(name) {
+  if(name==='dashboard') rDash();
+  if(name==='stock') rStock();
+  if(name==='inout') rInout();
+  if(name==='po') rPo();
+  if(name==='vendor') rVendor();
+  if(name==='ledger') rLedger();
+}
+
+// ════════════════════════════════════════════
+//  설정 저장 / 테스트
+// ════════════════════════════════════════════
+function saveConfig() {
+  const url  = document.getElementById('cfg-url').value.trim();
+  const site = document.getElementById('cfg-site').value.trim();
+  const user = document.getElementById('cfg-user').value.trim();
+  if (!url) { showCfgResult('URL을 입력하세요','err'); return; }
+  API_URL  = url;
+  CFG_SITE = site || '평택 브레인시티 공동3블럭';
+  CFG_USER = user;
+  localStorage.setItem('mat_api_url', API_URL);
+  localStorage.setItem('mat_site', CFG_SITE);
+  localStorage.setItem('mat_user', CFG_USER);
+  showCfgResult('설정이 저장되었습니다. 연결을 테스트하세요.','ok');
+  syncAll();
+}
+async function testConnection() {
+  const url = document.getElementById('cfg-url').value.trim() || API_URL;
+  if (!url) { showCfgResult('URL을 먼저 입력하세요','err'); return; }
+  showCfgResult('연결 테스트 중...','loading');
+  try {
+    const res = await fetch(url + '?action=init');
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showCfgResult('✅ 연결 성공! Google Sheets와 정상 통신됩니다.','ok');
+    setSyncStatus('ok','연결됨');
+  } catch(e) {
+    showCfgResult('❌ 연결 실패: ' + e.message + '\n\nApps Script 배포 설정을 확인하세요.','err');
+    setSyncStatus('err','연결 오류');
+  }
+}
+function showCfgResult(msg, type) {
+  const el = document.getElementById('cfg-result');
+  el.style.display = 'block';
+  el.style.background = type==='ok'?'var(--ok-bg)':type==='err'?'var(--danger-bg)':'var(--warn-bg)';
+  el.style.color = type==='ok'?'var(--ok-t)':type==='err'?'var(--danger-t)':'var(--warn-t)';
+  el.style.whiteSpace = 'pre-wrap';
+  el.textContent = msg;
+}
+
+// 초기 데이터 업로드 (최초 1회)
+async function initSheetData() {
+  if (!API_URL) { toast('먼저 URL을 설정하세요','warn'); return; }
+  if (!confirm('Google Sheets에 초기 데이터(업체 2개, 자재 28개)를 업로드합니다.\n이미 데이터가 있다면 중복됩니다. 계속하시겠습니까?')) return;
+  showLoading('초기 데이터 업로드 중...');
+  const now = TODAY;
+  try {
+    // 시트 초기화
+    await api({action:'init'});
+    // 업체 데이터
+    const vendorRows = [
+      [1,'아이앤','','','','','','소모자재','10월 거래내역 자동등록',now],
+      [2,'(주)제이월드플러스','','','','','','거푸집','8월 거래내역 자동등록',now],
+    ];
+    await apiPost({sheet:'vendors', action:'bulkAppend', rows:vendorRows});
+    // 자재 데이터 (id,name,cat,unit,qty,min,max,price,vendorId,created)
+    const stockRows = [
+      [1,'세파타이 270MM','거푸집','EA',600,100,3000,287,2,now],
+      [2,'세파앙카 180*50(국)','거푸집','EA',11000,500,20000,182,2,now],
+      [3,'슬라브앙카 300MM','거푸집','EA',2000,300,5000,335,2,now],
+      [4,'타이볼트 3000MM','거푸집','EA',50,100,500,2400,2,now],
+      [5,'고무쐐기목','거푸집','EA',450,100,1000,1800,2,now],
+      [6,'합판 5T*4*8','거푸집','장',10,5,50,12000,2,now],
+      [7,'박리제알폼유성 (말)','거푸집','EA',20,5,50,28000,1,now],
+      [8,'철못 3.5"','소모자재','BOX',50,10,100,10300,1,now],
+      [9,'AL테이프 75MM*100M','소모자재','R/L',48,20,100,13000,1,now],
+      [10,'반생 #6','소모자재','R/L',80,20,150,12500,1,now],
+      [11,'청면테이프 25M','소모자재','EA',300,50,500,2500,1,now],
+      [12,'락카 적색','소모자재','EA',0,20,200,1900,1,now],
+      [13,'마대 80KG(정마대)','소모자재','장',900,100,2000,200,1,now],
+      [14,'폴리우레탄폼(건용-난연)','방수/지수','EA',120,30,200,7000,1,now],
+      [15,'백업제 50MM','방수/지수','M',400,100,1000,810,1,now],
+      [16,'자동수중펌프 2"*1HP','공구/장비','대',9,2,15,235000,1,now],
+      [17,'파괴함마 0810','공구/장비','EA',2,1,5,185000,1,now],
+      [18,'나선호스 50MM*50M','소모자재','R/L',16,5,30,110000,1,now],
+      [19,'오징어등전구(LED)','전기/조명','EA',100,20,200,2000,1,now],
+      [20,'작업선(고용량연장선 30)','전기/조명','EA',5,2,10,52500,1,now],
+      [21,'장갑-백색반코팅','안전/청소','조',200,50,400,450,1,now],
+      [22,'라운드슬링벨트 4TON*10M','안전/청소','EA',6,2,15,75000,1,now],
+      [23,'코너캡 대형','부자재','개',6000,500,10000,33,2,now],
+      [24,'단열재스틱(ABS) 25mm','부자재','개',500,100,2000,220,2,now],
+      [25,'코너드릴(지그셋트)','거푸집','Set',1,1,3,600000,2,now],
+      [26,'싸이드캡 大','부자재','개',10000,500,20000,35,2,now],
+      [27,'고정못 30mm','철근/철물','개',10000,1000,30000,25,2,now],
+      [28,'ㄱ자간격대 450mm','거푸집','개',300,50,1000,420,2,now],
+    ];
+    await apiPost({sheet:'stock', action:'bulkAppend', rows:stockRows});
+    showCfgResult('✅ 초기 데이터 업로드 완료!\n업체 2개, 자재 28개가 Google Sheets에 저장되었습니다.','ok');
+    await syncAll();
+    toast('초기 데이터 업로드 완료');
+  } catch(e) {
+    showCfgResult('❌ 업로드 실패: ' + e.message,'err');
+  } finally { hideLoading(); }
+}
+
+// ════════════════════════════════════════════
+//  페이지 전환
+// ════════════════════════════════════════════
+const titles = {dashboard:'대시보드',stock:'재고현황',inout:'입출고 관리',ledger:'거래원장',po:'발주서 관리',vendor:'업체 관리',settings:'연결 설정'};
+function goPage(name, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(el) el.classList.add('active');
+  document.getElementById('topbar-title').textContent = titles[name]||'';
+  refreshPage(name);
+}
+
+// ════════════════════════════════════════════
+//  유틸
+// ════════════════════════════════════════════
+const poNo = id => 'PO-2025-' + String(id).padStart(4,'0');
+const getSt = item => item.qty<=0 ? 'out' : (item.max>0 && item.qty<=item.min ? 'low' : 'ok');
+function toast(msg, type='ok') {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast '+type+' show';
+  setTimeout(()=>el.className='toast',3000);
+}
+function openMo(id){document.getElementById(id).classList.add('open');}
+function closeMo(id){document.getElementById(id).classList.remove('open');}
+function closeOut(e,id){if(e.target.id===id)closeMo(id);}
+function syncVendorDropdowns() {
+  const opts = vendors.map(v=>`<option value="${v.id}">${v.name}</option>`).join('');
+  ['sv','pov'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    const cur=el.value;
+    el.innerHTML='<option value="">전체 업체</option>'+opts;
+    el.value=cur;
+  });
+}
+
+// ════════════════════════════════════════════
+//  대시보드
+// ════════════════════════════════════════════
+function rDash() {
+  document.getElementById('d-items').textContent = stockData.length;
+  document.getElementById('d-po').textContent = poList.filter(p=>['작성중','발주완료','확인중'].includes(p.status)).length;
+  const amt = poList.reduce((s,p)=>s+(p.total||0),0);
+  document.getElementById('d-amt').textContent = amt.toLocaleString();
+  const warn = stockData.filter(i=>getSt(i)!=='ok');
+  document.getElementById('d-warn').textContent = warn.length;
+  document.getElementById('d-warn-tbody').innerHTML = warn.slice(0,6).map(item=>{
+    const st=getSt(item);
+    return `<tr><td style="font-weight:600">${item.name}</td><td class="r" style="font-weight:600">${item.qty.toLocaleString()}</td><td style="color:var(--text2)">${item.unit}</td><td><span class="badge ${st==='low'?'b-low':'b-out'}">${st==='low'?'부족':'소진'}</span></td></tr>`;
+  }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:12px">주의 품목 없음</td></tr>';
+  document.getElementById('d-po-tbody').innerHTML = [...poList].reverse().slice(0,5).map(p=>{
+    const vn=(vendors.find(v=>v.id==p.vendorId)||{name:'-'}).name;
+    const sb={작성중:'b-req',발주완료:'b-sent',확인중:'b-conf',입고완료:'b-arr',취소:'b-cancel'};
+    return `<tr><td style="font-family:monospace;font-size:11px">${poNo(p.id)}</td><td>${vn}</td><td class="r" style="font-weight:600">${(p.total||0).toLocaleString()}</td><td><span class="badge ${sb[p.status]}">${p.status}</span></td></tr>`;
+  }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:12px">발주서 없음</td></tr>';
+}
+
+// ════════════════════════════════════════════
+//  재고현황
+// ════════════════════════════════════════════
+function rStock() {
+  const s=document.getElementById('ss').value.toLowerCase();
+  const c=document.getElementById('sc').value;
+  const v=document.getElementById('sv').value;
+  const fil=stockData.filter(i=>(!s||i.name.toLowerCase().includes(s))&&(!c||i.cat===c)&&(!v||i.vendorId==v));
+  document.getElementById('s-total').textContent=stockData.length;
+  document.getElementById('s-ok').textContent=stockData.filter(i=>getSt(i)==='ok').length;
+  document.getElementById('s-low').textContent=stockData.filter(i=>getSt(i)==='low').length;
+  document.getElementById('s-out').textContent=stockData.filter(i=>getSt(i)==='out').length;
+  document.getElementById('stock-tbody').innerHTML=fil.map(item=>{
+    const st=getSt(item); const pct=item.max>0?Math.round(Math.min(item.qty/item.max*100,100)):50;
+    const fc=st==='ok'?'#1D9E75':st==='low'?'#EF9F27':'#E24B4A';
+    const vn=(vendors.find(x=>x.id==item.vendorId)||{name:'-'}).name.replace('(주)','');
+    const cc=catC[item.cat]||'#888',cb=catBg[item.cat]||'#eee';
+    return `<tr>
+      <td><input type="checkbox" class="item-chk" value="${item.id}"></td>
+      <td style="font-weight:600">${item.name}</td>
+      <td><span class="cat-pill" style="background:${cb};color:${cc}">${item.cat}</span></td>
+      <td class="r" style="font-weight:600">${item.qty.toLocaleString()}</td>
+      <td style="color:var(--text2)">${item.unit}</td>
+      <td><span class="badge ${st==='ok'?'b-ok':st==='low'?'b-low':'b-out'}">${st==='ok'?'정상':st==='low'?'부족':'소진'}</span></td>
+      <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${fc}"></div></div><span style="font-size:11px;color:var(--text3)">${pct}%</span></div></td>
+      <td class="r" style="font-size:12px;color:var(--text2)">${item.price?item.price.toLocaleString():'-'}</td>
+      <td style="font-size:12px;color:var(--text2)">${vn}</td>
+      <td><div style="display:flex;gap:4px"><button class="btn btn-xs btn-primary" onclick="quickInout(${item.id},'입고')">입고</button><button class="btn btn-xs" onclick="quickInout(${item.id},'출고')">출고</button></div></td>
+    </tr>`;
+  }).join('');
+}
+function toggleAll(el){document.querySelectorAll('.item-chk').forEach(c=>c.checked=el.checked);}
+function openPoFromStock(){
+  const checked=[...document.querySelectorAll('.item-chk:checked')].map(c=>parseInt(c.value));
+  if(!checked.length){toast('품목을 먼저 선택하세요','warn');return;}
+  openPoModal(checked);
+}
+function quickInout(sid,type){openInoutModal();setTimeout(()=>{document.getElementById('ni-type').value=type;document.getElementById('ni-mat').value=sid;},50);}
+
+// ════════════════════════════════════════════
+//  입출고
+// ════════════════════════════════════════════
+function rInout() {
+  const f=document.getElementById('iof').value, d=document.getElementById('iod').value, s=document.getElementById('ios').value.toLowerCase();
+  const fil=[...inoutData].reverse().filter(i=>(!f||i.type===f)&&(!d||i.date===d)&&(!s||i.matName?.toLowerCase().includes(s)));
+  document.getElementById('inout-tbody').innerHTML=fil.length?fil.map(i=>{
+    const mat=stockData.find(x=>x.id==i.matId)||{name:i.matName||'',unit:'',cat:''};
+    return `<tr>
+      <td style="font-size:12px;color:var(--text2)">${i.date}</td>
+      <td><span class="badge ${i.type==='입고'?'b-io-in':'b-io-out'}">${i.type}</span></td>
+      <td style="font-weight:600">${mat.name}</td>
+      <td class="r">${Number(i.qty).toLocaleString()}</td>
+      <td style="color:var(--text2)">${mat.unit||i.unit||''}</td>
+      <td style="font-size:12px;color:var(--text2)">${i.team||''}</td>
+      <td style="font-size:12px;color:var(--text2)">${i.note||''}</td>
+    </tr>`;
+  }).join(''):`<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text3)">입출고 내역이 없습니다</td></tr>`;
+}
+
+// ════════════════════════════════════════════
+//  거래원장 (정적 데이터)
+// ════════════════════════════════════════════
+const LEDGER = [
+  {date:'2025-08-01',vendor:'(주)제이월드플러스',name:'코너캡 [대형]',cat:'부자재',unit:'개',qty:2000,price:33,supply:66000,vat:6600,total:72600},
+  {date:'2025-08-01',vendor:'(주)제이월드플러스',name:'단열재스틱(ABS) [25mm]',cat:'부자재',unit:'개',qty:500,price:220,supply:110000,vat:11000,total:121000},
+  {date:'2025-08-01',vendor:'(주)제이월드플러스',name:'마대(40kg용도) [50×70cm]',cat:'소모자재',unit:'개',qty:2000,price:100,supply:200000,vat:20000,total:220000},
+  {date:'2025-08-01',vendor:'(주)제이월드플러스',name:'마대(20Kg용도) [40×60cm]',cat:'소모자재',unit:'개',qty:1000,price:100,supply:100000,vat:10000,total:110000},
+  {date:'2025-08-01',vendor:'(주)제이월드플러스',name:'코너드릴(지그 셋트)',cat:'거푸집',unit:'Set',qty:1,price:600000,supply:600000,vat:60000,total:660000},
+  {date:'2025-08-12',vendor:'(주)제이월드플러스',name:'코너캡 [대형]',cat:'부자재',unit:'개',qty:4000,price:33,supply:132000,vat:13200,total:145200},
+  {date:'2025-08-12',vendor:'(주)제이월드플러스',name:'싸이드캡 [大]',cat:'부자재',unit:'개',qty:10000,price:35,supply:350000,vat:35000,total:385000},
+  {date:'2025-08-12',vendor:'(주)제이월드플러스',name:'고정못 [30mm]',cat:'철근/철물',unit:'개',qty:10000,price:25,supply:250000,vat:25000,total:275000},
+  {date:'2025-08-12',vendor:'(주)제이월드플러스',name:'ㄱ자 간격대 [450mm]',cat:'거푸집',unit:'개',qty:300,price:420,supply:126000,vat:12600,total:138600},
+  {date:'2025-10-03',vendor:'아이앤',name:'폴리우레탄폼(건용-난연)',cat:'방수/지수',unit:'EA',qty:75,price:7000,supply:525000,vat:52500,total:577500},
+  {date:'2025-10-04',vendor:'아이앤',name:'세파타이 270MM',cat:'거푸집',unit:'EA',qty:200,price:287,supply:57400,vat:5740,total:63140},
+  {date:'2025-10-04',vendor:'아이앤',name:'철못 3.5"',cat:'소모자재',unit:'BOX',qty:30,price:10300,supply:309000,vat:30900,total:339900},
+  {date:'2025-10-05',vendor:'아이앤',name:'고무쐐기목',cat:'거푸집',unit:'EA',qty:450,price:1800,supply:810000,vat:81000,total:891000},
+  {date:'2025-10-09',vendor:'아이앤',name:'오징어등전구(LED)',cat:'전기/조명',unit:'EA',qty:100,price:2000,supply:200000,vat:20000,total:220000},
+  {date:'2025-10-09',vendor:'아이앤',name:'타이볼트 3000MM',cat:'거푸집',unit:'EA',qty:100,price:2400,supply:240000,vat:24000,total:264000},
+  {date:'2025-10-10',vendor:'아이앤',name:'백업제 50MM',cat:'방수/지수',unit:'M',qty:400,price:810,supply:324000,vat:32400,total:356400},
+  {date:'2025-10-19',vendor:'아이앤',name:'세파앙카 180*50(국)',cat:'거푸집',unit:'EA',qty:10000,price:182,supply:1820000,vat:182000,total:2002000},
+  {date:'2025-10-19',vendor:'아이앤',name:'슬라브앙카 300MM',cat:'거푸집',unit:'EA',qty:2000,price:335,supply:670000,vat:67000,total:737000},
+  {date:'2025-10-19',vendor:'아이앤',name:'자동수중펌프 2"*1HP',cat:'공구/장비',unit:'대',qty:2,price:235000,supply:470000,vat:47000,total:517000},
+  {date:'2025-10-20',vendor:'아이앤',name:'파괴함마 0810',cat:'공구/장비',unit:'EA',qty:2,price:185000,supply:370000,vat:37000,total:407000},
+  {date:'2025-10-20',vendor:'아이앤',name:'합판 5T*4*8',cat:'거푸집',unit:'장',qty:10,price:12000,supply:120000,vat:12000,total:132000},
+  {date:'2025-10-23',vendor:'아이앤',name:'자동수중펌프 2"*1HP',cat:'공구/장비',unit:'대',qty:7,price:235000,supply:1645000,vat:164500,total:1809500},
+  {date:'2025-10-23',vendor:'아이앤',name:'나선호스 50MM*50M',cat:'소모자재',unit:'R/L',qty:12,price:110000,supply:1320000,vat:132000,total:1452000},
+  {date:'2025-10-26',vendor:'아이앤',name:'라운드슬링벨트 4TON*10M',cat:'안전/청소',unit:'EA',qty:6,price:75000,supply:450000,vat:45000,total:495000},
+];
+function rLedger() {
+  const v=document.getElementById('lv').value, c=document.getElementById('lc').value, s=document.getElementById('ls').value.toLowerCase();
+  const fil=LEDGER.filter(r=>(!v||r.vendor===v)&&(!c||r.cat===c)&&(!s||r.name.toLowerCase().includes(s)));
+  const totS=fil.reduce((a,r)=>a+r.supply,0), totV=fil.reduce((a,r)=>a+r.vat,0), totT=fil.reduce((a,r)=>a+r.total,0);
+  document.getElementById('ledger-tbody').innerHTML=fil.map(r=>{
+    const cc=catC[r.cat]||'#888',cb=catBg[r.cat]||'#eee';
+    return `<tr><td style="font-size:12px;color:var(--text2)">${r.date}</td><td style="font-size:12px">${r.vendor.replace('(주)','')}</td><td style="font-weight:600">${r.name}</td><td><span class="cat-pill" style="background:${cb};color:${cc}">${r.cat}</span></td><td class="r">${r.qty.toLocaleString()}</td><td style="color:var(--text2)">${r.unit}</td><td class="r" style="color:var(--text2)">${r.price.toLocaleString()}</td><td class="r" style="font-weight:600">${r.supply.toLocaleString()}</td><td class="r" style="color:var(--text2)">${r.vat.toLocaleString()}</td><td class="r" style="font-weight:700">${r.total.toLocaleString()}</td></tr>`;
+  }).join('')||'<tr><td colspan="10" style="text-align:center;padding:20px;color:var(--text3)">검색 결과 없음</td></tr>';
+  document.getElementById('ledger-foot').innerHTML=`<td colspan="7" style="text-align:right">합계 (${fil.length}건)</td><td class="r">${totS.toLocaleString()}</td><td class="r">${totV.toLocaleString()}</td><td class="r">${totT.toLocaleString()}</td>`;
+}
+
+// ════════════════════════════════════════════
+//  발주서
+// ════════════════════════════════════════════
+function rPo() {
+  const sf=document.getElementById('pof').value, sv=document.getElementById('pov').value, ss=document.getElementById('pos').value.toLowerCase();
+  const fil=[...poList].reverse().filter(p=>{
+    const vn=(vendors.find(v=>v.id==p.vendorId)||{name:''}).name.toLowerCase();
+    const items=Array.isArray(p.items)?p.items:[];
+    return(!sf||p.status===sf)&&(!sv||p.vendorId==sv)&&(!ss||vn.includes(ss)||items.map(i=>i.name?.toLowerCase()).join(' ').includes(ss));
+  });
+  document.getElementById('po-total').textContent=poList.length;
+  document.getElementById('po-pend').textContent=poList.filter(p=>['작성중','발주완료','확인중'].includes(p.status)).length;
+  document.getElementById('po-done').textContent=poList.filter(p=>p.status==='입고완료').length;
+  const m=TODAY.slice(0,7);
+  document.getElementById('po-amt').textContent=poList.filter(p=>p.date?.startsWith(m)).reduce((s,p)=>s+(p.total||0),0).toLocaleString();
+  const sb={작성중:'b-req',발주완료:'b-sent',확인중:'b-conf',입고완료:'b-arr',취소:'b-cancel'};
+  document.getElementById('po-tbody').innerHTML=fil.length?fil.map(p=>{
+    const vn=(vendors.find(v=>v.id==p.vendorId)||{name:'-'}).name;
+    const items=Array.isArray(p.items)?p.items:[];
+    const acts=[];
+    if(p.status==='작성중') acts.push(`<button class="btn btn-xs btn-primary" onclick="editPo(${p.id})">수정</button>`);
+    if(p.status==='발주완료') acts.push(`<button class="btn btn-xs" onclick="chgPo(${p.id},'확인중')">확인중</button>`);
+    if(p.status==='확인중') acts.push(`<button class="btn btn-xs btn-success" onclick="chgPo(${p.id},'입고완료')">입고처리</button>`);
+    acts.push(`<button class="btn btn-xs btn-print" onclick="previewPo(${p.id})">인쇄</button>`);
+    if(!['입고완료','취소'].includes(p.status)) acts.push(`<button class="btn btn-xs btn-danger" onclick="chgPo(${p.id},'취소')">취소</button>`);
+    return `<tr><td style="font-family:monospace;font-size:11px">${poNo(p.id)}</td><td style="font-size:12px">${p.date}</td><td style="font-weight:600">${vn}</td><td style="color:var(--text2)">${items.length}개</td><td class="r" style="font-weight:600">${(p.total||0).toLocaleString()}원</td><td style="font-size:12px">${p.delivery}</td><td><span class="badge ${sb[p.status]}">${p.status}</span></td><td style="font-size:12px;color:var(--text2)">${p.manager||''}</td><td><div style="display:flex;gap:3px;flex-wrap:wrap">${acts.join('')}</div></td></tr>`;
+  }).join(''):`<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text3)">발주서가 없습니다</td></tr>`;
+}
+
+// ════════════════════════════════════════════
+//  업체 관리
+// ════════════════════════════════════════════
+function rVendor() {
+  const s=document.getElementById('vs').value.toLowerCase();
+  document.getElementById('vendor-list').innerHTML=vendors.filter(v=>!s||v.name.toLowerCase().includes(s)).map(v=>{
+    const cnt=stockData.filter(x=>x.vendorId==v.id).length;
+    const pa=poList.filter(p=>p.vendorId==v.id).reduce((s,p)=>s+(p.total||0),0);
+    return `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:12px;box-shadow:var(--shadow)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div style="font-size:15px;font-weight:700">${v.name}</div>
+          <div style="font-size:12px;color:var(--text2);display:flex;gap:18px;margin-top:5px;flex-wrap:wrap">
+            <span>등록품목: ${cnt}개</span><span>발주누계: ${pa.toLocaleString()}원</span>
+            ${v.tel?`<span>전화: ${v.tel}</span>`:''}${v.bank?`<span>계좌: ${v.bank}</span>`:''}
+            ${v.biz?`<span>사업자: ${v.biz}</span>`:''}${v.ceo?`<span>대표: ${v.ceo}</span>`:''}
+          </div>
+        </div>
+        <button class="btn btn-sm" onclick="editVendor(${v.id})">수정</button>
+      </div>
+      ${v.note?`<div style="font-size:11px;color:var(--text3);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">${v.note}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════
+//  CRUD — 자재
+// ════════════════════════════════════════════
+function openStockModal() {
+  document.getElementById('ns-vendor').innerHTML='<option value="">선택</option>'+vendors.map(v=>`<option value="${v.id}">${v.name}</option>`).join('');
+  ['name','price','qty','min','max'].forEach(k=>{const el=document.getElementById('ns-'+k);if(el)el.value='';});
+  document.getElementById('ns-qty').value=0; document.getElementById('ns-price').value=0;
+  document.getElementById('ns-min').value=0; document.getElementById('ns-max').value=0;
+  openMo('mo-stock');
+}
+async function saveStock() {
+  const name=document.getElementById('ns-name').value.trim();
+  if(!name){toast('품목명 입력 필요','warn');return;}
+  const maxId=stockData.length?Math.max(...stockData.map(s=>s.id||0)):0;
+  const newId=maxId+1;
+  const row=[newId,name,document.getElementById('ns-cat').value,document.getElementById('ns-unit').value,
+    parseInt(document.getElementById('ns-qty').value)||0,parseInt(document.getElementById('ns-min').value)||0,
+    parseInt(document.getElementById('ns-max').value)||0,parseInt(document.getElementById('ns-price').value)||0,
+    parseInt(document.getElementById('ns-vendor').value)||0,TODAY];
+  showLoading('저장 중...');
+  try {
+    await apiPost({sheet:'stock',action:'append',row});
+    stockData.push({id:newId,name,cat:row[2],unit:row[3],qty:row[4],min:row[5],max:row[6],price:row[7],vendorId:row[8]});
+    closeMo('mo-stock');rStock();toast(`"${name}" 등록 완료`);
+  } catch(e){toast('저장 실패: '+e.message,'err');}
+  finally{hideLoading();}
+}
+
+// ════════════════════════════════════════════
+//  CRUD — 입출고
+// ════════════════════════════════════════════
+function openInoutModal() {
+  document.getElementById('ni-mat').innerHTML=stockData.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  document.getElementById('ni-date').value=TODAY;
+  document.getElementById('ni-qty').value='';
+  document.getElementById('ni-team').value='';
+  document.getElementById('ni-note').value='';
+  openMo('mo-inout');
+}
+async function saveInout() {
+  const qty=parseInt(document.getElementById('ni-qty').value)||0;
+  const matId=parseInt(document.getElementById('ni-mat').value);
+  if(!qty){toast('수량 입력 필요','warn');return;}
+  const type=document.getElementById('ni-type').value;
+  const mat=stockData.find(i=>i.id===matId)||{name:'',unit:''};
+  const maxId=inoutData.length?Math.max(...inoutData.map(i=>i.id||0)):0;
+  const newId=maxId+1;
+  const date=document.getElementById('ni-date').value||TODAY;
+  const team=document.getElementById('ni-team').value;
+  const note=document.getElementById('ni-note').value;
+  const row=[newId,date,type,matId,mat.name,qty,mat.unit,team,note,TODAY];
+  showLoading('저장 중...');
+  try {
+    await apiPost({sheet:'inout',action:'append',row});
+    // 재고 업데이트
+    if(mat.id) {
+      mat.qty = type==='입고' ? (mat.qty||0)+qty : Math.max(0,(mat.qty||0)-qty);
+      await apiPost({sheet:'stock',action:'update',id:matId,row:[matId,mat.name,mat.cat,mat.unit,mat.qty,mat.min,mat.max,mat.price,mat.vendorId,TODAY]});
+    }
+    inoutData.push({id:newId,date,type,matId,matName:mat.name,qty,unit:mat.unit,team,note});
+    closeMo('mo-inout');rInout();rStock();toast(`${type} 등록 완료`);
+  } catch(e){toast('저장 실패: '+e.message,'err');}
+  finally{hideLoading();}
+}
+
+// ════════════════════════════════════════════
+//  CRUD — 업체
+// ════════════════════════════════════════════
+function openVendorModal(){editVendorId=null;document.getElementById('vendor-modal-title').textContent='업체 등록';['name','biz','ceo','tel','addr','bank','note'].forEach(k=>document.getElementById('nv-'+k).value='');openMo('mo-vendor');}
+function editVendor(id){const v=vendors.find(x=>x.id==id);if(!v)return;editVendorId=id;document.getElementById('vendor-modal-title').textContent='업체 수정';['name','biz','ceo','tel','addr','bank','note'].forEach(k=>{const el=document.getElementById('nv-'+k);if(el)el.value=v[k]||'';});openMo('mo-vendor');}
+async function saveVendor() {
+  const name=document.getElementById('nv-name').value.trim();
+  if(!name){toast('업체명 입력 필요','warn');return;}
+  const data={name,biz:document.getElementById('nv-biz').value,ceo:document.getElementById('nv-ceo').value,tel:document.getElementById('nv-tel').value,addr:document.getElementById('nv-addr').value,bank:document.getElementById('nv-bank').value,note:document.getElementById('nv-note').value,cat:'기타'};
+  showLoading('저장 중...');
+  try {
+    if(editVendorId) {
+      const v=vendors.find(x=>x.id==editVendorId);
+      Object.assign(v,data);
+      await apiPost({sheet:'vendors',action:'update',id:editVendorId,row:[editVendorId,data.name,data.biz,data.ceo,data.tel,data.addr,data.bank,data.cat,data.note,TODAY]});
+    } else {
+      const maxId=vendors.length?Math.max(...vendors.map(v=>v.id||0)):0;
+      const newId=maxId+1;
+      vendors.push({id:newId,...data});
+      await apiPost({sheet:'vendors',action:'append',row:[newId,data.name,data.biz,data.ceo,data.tel,data.addr,data.bank,data.cat,data.note,TODAY]});
+    }
+    closeMo('mo-vendor');rVendor();syncVendorDropdowns();toast(`"${name}" ${editVendorId?'수정':'등록'} 완료`);
+  } catch(e){toast('저장 실패: '+e.message,'err');}
+  finally{hideLoading();}
+}
+
+// ════════════════════════════════════════════
+//  CRUD — 발주서
+// ════════════════════════════════════════════
+function openPoModal(pre=[]) {
+  editingPoId=null;
+  document.getElementById('po-modal-title').textContent='발주서 작성';
+  document.getElementById('po-num').value=poNo(nextPoId);
+  document.getElementById('po-date').value=TODAY;
+  document.getElementById('po-delivery').value='';
+  document.getElementById('po-manager').value=CFG_USER;
+  document.getElementById('po-site').value=CFG_SITE;
+  document.getElementById('po-note').value='';
+  document.getElementById('po-vsel').innerHTML=vendors.map(v=>`<option value="${v.id}">${v.name}</option>`).join('');
+  poRowCnt=0;document.getElementById('po-items').innerHTML='';
+  pre.length?pre.forEach(sid=>{const it=stockData.find(i=>i.id==sid);if(it)addPoItem(it.name,0,it.unit,it.price);}):addPoItem();
+  calcTotal();openMo('mo-po');
+}
+function editPo(id){
+  const po=poList.find(p=>p.id==id);if(!po)return;
+  editingPoId=id;
+  document.getElementById('po-modal-title').textContent='발주서 수정';
+  document.getElementById('po-num').value=poNo(po.id);
+  document.getElementById('po-date').value=po.date;
+  document.getElementById('po-delivery').value=po.delivery;
+  document.getElementById('po-manager').value=po.manager||'';
+  document.getElementById('po-site').value=po.site||CFG_SITE;
+  document.getElementById('po-note').value=po.note||'';
+  document.getElementById('po-vsel').innerHTML=vendors.map(v=>`<option value="${v.id}"${v.id==po.vendorId?' selected':''}>  ${v.name}</option>`).join('');
+  poRowCnt=0;document.getElementById('po-items').innerHTML='';
+  const items=Array.isArray(po.items)?po.items:[];
+  items.forEach(it=>addPoItem(it.name,it.qty,it.unit,it.price));
+  calcTotal();openMo('mo-po');
+}
+function addPoItem(name='',qty=0,unit='EA',price=0){
+  const rid='pr'+poRowCnt++;
+  const mo=stockData.map(s=>`<option value="${s.id}" data-u="${s.unit}" data-p="${s.price}"${s.name===name?' selected':''}>${s.name}</option>`).join('');
+  const row=document.createElement('div');row.className='po-item-row';row.id=rid;
+  row.innerHTML=`<select class="pi" onchange="onMatSel(this,'${rid}')"><option value="">품목 선택</option>${mo}<option value="__c__">직접 입력...</option></select>
+    <input type="number" class="pi" value="${qty||''}" placeholder="수량" min="0" oninput="calcTotal()" style="text-align:center">
+    <input type="text" class="pi" value="${unit}" placeholder="단위">
+    <input type="number" class="pi" value="${price||''}" placeholder="단가" min="0" oninput="calcTotal()" style="text-align:right">
+    <button class="del-btn" onclick="document.getElementById('${rid}').remove();calcTotal()">×</button>`;
+  document.getElementById('po-items').appendChild(row);
+}
+function onMatSel(sel,rid){
+  const row=document.getElementById(rid);if(!row)return;
+  if(sel.value==='__c__'){const inp=document.createElement('input');inp.className='pi';inp.placeholder='품목명 직접 입력';sel.replaceWith(inp);return;}
+  const opt=sel.options[sel.selectedIndex];
+  const inputs=row.querySelectorAll('input');
+  if(opt.dataset.u) inputs[1].value=opt.dataset.u;
+  if(opt.dataset.p) inputs[2].value=opt.dataset.p;
+  calcTotal();
+}
+function calcTotal(){
+  let sub=0;
+  document.querySelectorAll('#po-items .po-item-row').forEach(row=>{
+    const nums=row.querySelectorAll('input[type=number]');
+    sub+=(parseFloat(nums[0]?.value)||0)*(parseFloat(nums[1]?.value)||0);
+  });
+  sub=Math.round(sub);
+  const vat=Math.round(sub*.1),grand=sub+vat;
+  document.getElementById('po-sub').textContent=sub.toLocaleString()+'원';
+  document.getElementById('po-vat').textContent=vat.toLocaleString()+'원';
+  document.getElementById('po-grand').textContent=grand.toLocaleString()+'원';
+}
+async function savePo(status){
+  const vid=parseInt(document.getElementById('po-vsel').value);
+  const date=document.getElementById('po-date').value;
+  const delivery=document.getElementById('po-delivery').value;
+  if(!date||!delivery){toast('발주일자와 납기예정일을 입력하세요','warn');return;}
+  const items=[];
+  document.querySelectorAll('#po-items .po-item-row').forEach(row=>{
+    const sel=row.querySelector('select');
+    const allInputs=row.querySelectorAll('input');
+    let name=sel?sel.options[sel.selectedIndex]?.text||'':allInputs[0]?.value||'';
+    const nums=row.querySelectorAll('input[type=number]');
+    const qty=parseFloat(nums[0]?.value)||0;
+    const unit=row.querySelectorAll('input[type=text]')[0]?.value||'EA';
+    const price=parseFloat(nums[1]?.value)||0;
+    if(name&&name!=='품목 선택'&&qty>0) items.push({name,qty,unit,price,amount:Math.round(qty*price)});
+  });
+  if(!items.length){toast('품목을 1개 이상 입력하세요','warn');return;}
+  const sub=items.reduce((s,i)=>s+i.amount,0);
+  const vat=Math.round(sub*.1),total=sub+vat;
+  const site=document.getElementById('po-site').value;
+  const manager=document.getElementById('po-manager').value;
+  const note=document.getElementById('po-note').value;
+  const vname=(vendors.find(v=>v.id==vid)||{name:''}).name;
+  showLoading('발주서 저장 중...');
+  try {
+    if(editingPoId){
+      const po=poList.find(p=>p.id==editingPoId);
+      Object.assign(po,{vendorId:vid,vendorName:vname,date,delivery,site,manager,note,items,sub,vat,total,status});
+      await apiPost({sheet:'po',action:'update',id:editingPoId,row:[editingPoId,vid,vname,date,delivery,site,manager,note,JSON.stringify(items),sub,vat,total,status,TODAY]});
+    } else {
+      const po={id:nextPoId++,vendorId:vid,vendorName:vname,date,delivery,site,manager,note,items,sub,vat,total,status};
+      poList.push(po);
+      await apiPost({sheet:'po',action:'append',row:[po.id,vid,vname,date,delivery,site,manager,note,JSON.stringify(items),sub,vat,total,status,TODAY]});
+    }
+    closeMo('mo-po');rPo();toast(status==='발주완료'?'발주 완료 처리되었습니다':'임시저장되었습니다');
+  } catch(e){toast('저장 실패: '+e.message,'err');}
+  finally{hideLoading();}
+}
+async function chgPo(id,status){
+  const po=poList.find(p=>p.id==id);if(!po)return;
+  if(status==='취소'&&!confirm('발주서를 취소하시겠습니까?'))return;
+  showLoading('상태 변경 중...');
+  try {
+    if(status==='입고완료'){
+      const items=Array.isArray(po.items)?po.items:[];
+      for(const item of items){
+        const s=stockData.find(x=>x.name===item.name);
+        if(s){
+          s.qty+=item.qty;
+          await apiPost({sheet:'stock',action:'update',id:s.id,row:[s.id,s.name,s.cat,s.unit,s.qty,s.min,s.max,s.price,s.vendorId,TODAY]});
+          const maxId=inoutData.length?Math.max(...inoutData.map(i=>i.id||0)):0;
+          const iid=maxId+1;
+          inoutData.push({id:iid,date:TODAY,type:'입고',matId:s.id,matName:s.name,qty:item.qty,unit:s.unit,team:'발주입고',note:poNo(id)});
+          await apiPost({sheet:'inout',action:'append',row:[iid,TODAY,'입고',s.id,s.name,item.qty,s.unit,'발주입고',poNo(id),TODAY]});
+        }
+      }
+      rStock();rInout();
+    }
+    po.status=status;
+    await apiPost({sheet:'po',action:'update',id:po.id,row:[po.id,po.vendorId,po.vendorName,po.date,po.delivery,po.site,po.manager,po.note,JSON.stringify(po.items),po.sub,po.vat,po.total,status,TODAY]});
+    rPo();
+    const msgs={발주완료:'발주 완료',확인중:'확인중 변경',입고완료:'입고 완료 — 재고 자동 반영',취소:'발주 취소'};
+    toast(msgs[status]||'');
+  } catch(e){toast('변경 실패: '+e.message,'err');}
+  finally{hideLoading();}
+}
+
+// ════════════════════════════════════════════
+//  발주서 미리보기 / 인쇄
+// ════════════════════════════════════════════
+function previewPo(id){
+  const po=poList.find(p=>p.id==id);if(!po)return;
+  currentPreviewId=id;
+  const v=vendors.find(x=>x.id==po.vendorId)||{name:'-',biz:'',ceo:'',tel:'',addr:'',bank:''};
+  const items=Array.isArray(po.items)?po.items:[];
+  const sc={작성중:'#854F0B',발주완료:'#185FA5',확인중:'#3C3489',입고완료:'#3B6D11',취소:'#A32D2D'};
+  document.getElementById('po-doc-body').innerHTML=`
+    <div class="po-doc-hdr">
+      <div><div class="po-doc-title">발 주 서</div><div style="font-size:11px;color:#666;margin-top:4px">${poNo(po.id)} · <span style="color:${sc[po.status]};font-weight:600">${po.status}</span></div></div>
+      <div class="po-doc-meta"><div>발주일 &nbsp;<strong>${po.date}</strong></div><div>납기예정 &nbsp;<strong>${po.delivery}</strong></div>${po.manager?`<div>담당자 &nbsp;<strong>${po.manager}</strong></div>`:''}</div>
+    </div>
+    <div class="parties">
+      <div class="party-box"><div class="party-label">공급업체 (수신)</div><div class="party-name">${v.name}</div><div class="party-info">${[v.biz?`사업자번호: ${v.biz}`:'',v.ceo?`대표자: ${v.ceo}`:'',v.tel?`연락처: ${v.tel}`:'',v.bank?`계좌: ${v.bank}`:'',v.addr].filter(Boolean).join('<br>')}</div></div>
+      <div class="party-box"><div class="party-label">발주처 (발신)</div><div class="party-name">주식회사 삼인건설</div><div class="party-info">현장: ${po.site||CFG_SITE}${po.manager?`<br>담당자: ${po.manager}`:''}</div></div>
+    </div>
+    <table class="po-tbl">
+      <thead><tr><th style="width:28px;text-align:center">No.</th><th>품목명</th><th style="width:48px;text-align:center">단위</th><th class="r" style="width:65px">수량</th><th class="r" style="width:85px">단가</th><th class="r" style="width:100px">공급가액</th></tr></thead>
+      <tbody>${items.map((it,i)=>`<tr><td style="text-align:center;color:#999">${i+1}</td><td>${it.name}</td><td style="text-align:center;color:#666">${it.unit}</td><td class="r">${Number(it.qty).toLocaleString()}</td><td class="r">${Number(it.price).toLocaleString()}</td><td class="r" style="font-weight:600">${Number(it.amount).toLocaleString()}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="5" style="text-align:right;color:#666">공급가액 합계</td><td class="r">${Number(po.sub).toLocaleString()}</td></tr><tr><td colspan="5" style="text-align:right;color:#666">부가가치세 (10%)</td><td class="r">${Number(po.vat).toLocaleString()}</td></tr><tr><td colspan="5" style="text-align:right">합 계 금 액</td><td class="r" style="color:var(--navy);font-size:15px">${Number(po.total).toLocaleString()} 원</td></tr></tfoot>
+    </table>
+    <div class="po-bottom">
+      <div style="border:1px solid #ddd;border-radius:6px;padding:10px 14px;font-size:11px;color:#666;min-height:66px"><div style="font-size:9px;font-weight:700;color:#888;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px">비고 / 특이사항</div>${po.note||'&nbsp;'}</div>
+      <div class="sign-grid">
+        <div class="sign-box"><div class="sign-label">작 성</div><div style="height:36px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#999">${po.manager||''}</div><div class="sign-line">(인)</div></div>
+        <div class="sign-box"><div class="sign-label">검 토</div><div style="height:36px"></div><div class="sign-line">(인)</div></div>
+        <div class="sign-box"><div class="sign-label">승 인</div><div style="height:36px"></div><div class="sign-line">(인)</div></div>
+      </div>
+    </div>`;
+  openMo('mo-preview');
+}
+function doPrint(){
+  const po=poList.find(p=>p.id==currentPreviewId);if(!po)return;
+  const v=vendors.find(x=>x.id==po.vendorId)||{name:'-',biz:'',ceo:'',tel:'',addr:'',bank:''};
+  const items=Array.isArray(po.items)?po.items:[];
+  const land=document.getElementById('print-size').value==='A4L';
+  const pw=window.open('','_blank','width=900,height=700');
+  pw.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>발주서 ${poNo(po.id)}</title>
+  <style>@page{size:${land?'A4 landscape':'A4'};margin:18mm 15mm;}*{box-sizing:border-box;margin:0;padding:0;}body{font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif;font-size:12px;color:#222;}
+  .hdr{display:flex;justify-content:space-between;margin-bottom:20px;padding-bottom:12px;border-bottom:3px solid #1a3a5c;}.title{font-size:24px;font-weight:700;color:#1a3a5c;letter-spacing:4px;}
+  .meta{text-align:right;font-size:11px;color:#555;line-height:2.2;}.parties{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;}
+  .party{border:1px solid #ddd;border-radius:5px;padding:10px 14px;}.plabel{font-size:9px;font-weight:700;color:#888;letter-spacing:2px;text-transform:uppercase;margin-bottom:5px;}
+  .pname{font-size:13px;font-weight:700;margin-bottom:4px;}.pinfo{font-size:11px;color:#666;line-height:1.9;}
+  table{width:100%;border-collapse:collapse;font-size:11px;}th{background:#1a3a5c;color:#fff;padding:7px 8px;text-align:left;font-weight:600;}th.r,td.r{text-align:right;}
+  td{padding:7px 8px;border-bottom:1px solid #eee;}tfoot td{background:#f7f7f7;border-top:1px solid #ccc;font-size:12px;}tfoot tr:last-child td{font-size:15px;font-weight:700;color:#1a3a5c;}
+  .bottom{display:grid;grid-template-columns:1fr auto;gap:14px;margin-top:14px;}.remark{border:1px solid #ddd;border-radius:5px;padding:10px 14px;font-size:11px;color:#666;min-height:70px;}
+  .signs{display:flex;gap:8px;}.sign{border:1px solid #ddd;border-radius:5px;text-align:center;padding:8px 10px;min-width:76px;}.slabel{font-size:9px;color:#888;font-weight:700;margin-bottom:22px;}.sline{border-top:1px solid #ccc;padding-top:5px;font-size:10px;color:#888;}
+  </style></head><body>
+  <div class="hdr"><div><div class="title">발 주 서</div><div style="font-size:11px;color:#666;margin-top:4px">${poNo(po.id)} · ${po.status}</div></div>
+  <div class="meta"><div>발주일 <strong>${po.date}</strong></div><div>납기예정 <strong>${po.delivery}</strong></div>${po.manager?`<div>담당자 <strong>${po.manager}</strong></div>`:''}</div></div>
+  <div class="parties"><div class="party"><div class="plabel">공급업체 (수신)</div><div class="pname">${v.name}</div><div class="pinfo">${[v.biz?`사업자번호: ${v.biz}`:'',v.ceo?`대표자: ${v.ceo}`:'',v.tel?`연락처: ${v.tel}`:'',v.bank?`계좌: ${v.bank}`:'',v.addr].filter(Boolean).join('<br>')}</div></div>
+  <div class="party"><div class="plabel">발주처 (발신)</div><div class="pname">주식회사 삼인건설</div><div class="pinfo">현장: ${po.site||CFG_SITE}${po.manager?`<br>담당자: ${po.manager}`:''}</div></div></div>
+  <table><thead><tr><th style="width:28px;text-align:center">No.</th><th>품목명</th><th style="width:48px;text-align:center">단위</th><th class="r" style="width:65px">수량</th><th class="r" style="width:85px">단가</th><th class="r" style="width:100px">공급가액</th></tr></thead>
+  <tbody>${items.map((it,i)=>`<tr><td style="text-align:center;color:#999">${i+1}</td><td>${it.name}</td><td style="text-align:center">${it.unit}</td><td class="r">${Number(it.qty).toLocaleString()}</td><td class="r">${Number(it.price).toLocaleString()}</td><td class="r" style="font-weight:600">${Number(it.amount).toLocaleString()}</td></tr>`).join('')}</tbody>
+  <tfoot><tr><td colspan="5" style="text-align:right;color:#666">공급가액 합계</td><td class="r">${Number(po.sub).toLocaleString()}</td></tr><tr><td colspan="5" style="text-align:right;color:#666">부가가치세 (10%)</td><td class="r">${Number(po.vat).toLocaleString()}</td></tr><tr><td colspan="5" style="text-align:right">합 계 금 액</td><td class="r">${Number(po.total).toLocaleString()} 원</td></tr></tfoot></table>
+  <div class="bottom"><div class="remark"><div style="font-size:9px;font-weight:700;color:#888;letter-spacing:2px;margin-bottom:5px">비고 / 특이사항</div>${po.note||'&nbsp;'}</div>
+  <div class="signs"><div class="sign"><div class="slabel">작 성</div><div style="height:38px"></div><div class="sline">${po.manager||'(인)'}</div></div><div class="sign"><div class="slabel">검 토</div><div style="height:38px"></div><div class="sline">(인)</div></div><div class="sign"><div class="slabel">승 인</div><div style="height:38px"></div><div class="sline">(인)</div></div></div></div>
+  <script>window.onload=function(){window.print();}<\/script></body></html>`);
+  pw.document.close();
+}
+
+// ════════════════════════════════════════════
+//  초기화
+// ════════════════════════════════════════════
+// 저장된 설정 복원
+if (API_URL) {
+  document.getElementById('cfg-url').value = API_URL;
+  document.getElementById('cfg-site').value = CFG_SITE;
+  document.getElementById('cfg-user').value = CFG_USER;
+  syncAll();
+} else {
+  hideLoading();
+  setSyncStatus('err','미연결 — 설정 필요');
+  // 설정 페이지로 안내
+  setTimeout(()=>{
+    goPage('settings', document.querySelectorAll('.nav-item')[7]);
+    toast('왼쪽 메뉴 "연결 설정"에서 Google Sheets URL을 입력하세요','warn');
+  }, 500);
+}
+</script>
+</body>
+</html>
