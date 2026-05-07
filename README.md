@@ -4,7 +4,7 @@
 
 ## 접속 방법
 
-👉 **https://[팀장GitHub아이디].github.io/samIn-materials**
+👉 **https://sea7374.github.io/samIn-materials**
 
 > 위 URL을 팀원 전원에게 공유하세요. 설치 없이 브라우저에서 바로 사용 가능합니다.
 
